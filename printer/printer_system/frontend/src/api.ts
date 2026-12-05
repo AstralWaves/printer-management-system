@@ -98,8 +98,7 @@ export type ScheduleResult = {
 };
 
 let csrfToken = "";
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
-
+const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
 export function setCsrfToken(token: string) {
   csrfToken = token;
 }
