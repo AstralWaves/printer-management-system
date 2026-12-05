@@ -1,0 +1,3 @@
+# Install as /etc/sudoers.d/printos-api after replacing the service account
+# and absolute paths to match the server. Validate with visudo -cf.
+printos-api ALL=(root) NOPASSWD: /opt/printer_system/modules/api_bridge.sh *

@@ -1,0 +1,34 @@
+[Unit]
+Description=PrintOS HTTP API adapter
+After=network.target cups.service
+Requires=cups.service
+
+[Service]
+Type=simple
+User=printos-api
+Group=lp
+WorkingDirectory=/opt/printer_system/backend
+EnvironmentFile=/etc/printos-api/printos-api.env
+ExecStart=/opt/printos-api-venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000 --workers 2
+Restart=on-failure
+RestartSec=3
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/printer_system/data/api-uploads
+ReadWritePaths=/opt/printer_system/data
+ReadWritePaths=/opt/printer_system/spool
+ReadWritePaths=/opt/printer_system/archive
+ReadWritePaths=/opt/printer_system/output
+ReadWritePaths=/opt/printer_system/logs
+ReadWritePaths=/opt/printer_system/locks
+ReadWritePaths=/var/lib/printos-api
+ReadWritePaths=/etc/group
+ReadWritePaths=/etc/gshadow
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=true
+MemoryDenyWriteExecute=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

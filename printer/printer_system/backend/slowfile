@@ -1,0 +1,79 @@
+#!/bin/bash
+# =============================================================================
+#  backend/slowfile  -  a CUPS *backend* written in Bash.
+#
+#  CUPS runs a backend as the last step of the filter chain; the backend's job
+#  is to send the data to the device. This one "prints" to a file but takes
+#  some seconds, so jobs stay in the "processing" state long enough to watch
+#  them in the dashboard, map them to processes, suspend/resume/kill them,
+#  and run the scheduling demo. No physical printer is needed.
+#
+#  Device URI:  slowfile:/opt/printer_system/output/Lab-Color?delay=25
+#  Special job titles (for demos):
+#     ...JAM...   -> backend reports a paper jam and stops the printer
+#     ...STUCK... -> job "hangs" for 10 minutes (stuck-job detection demo)
+#
+#  Backend calling convention (man backend):
+#     slowfile                      -> print device discovery line
+#     slowfile job user title copies options [file]
+#  Exit codes: 0 OK, 1 FAILED, 4 STOP (printer is stopped)
+# =============================================================================
+set -uo pipefail   # no "-e": a backend must decide its own exit code
+
+# 1) Discovery mode (lpinfo -v calls backends without arguments)
+if [[ $# -eq 0 ]]; then
+    echo 'direct slowfile "Unknown" "Slow File Printer (Bash simulation)"'
+    exit 0
+fi
+if [[ $# -lt 5 || $# -gt 6 ]]; then
+    echo "Usage: slowfile job-id user title copies options [file]" >&2
+    exit 1
+fi
+
+job=$1 user=$2 title=$3 file=${6:-}
+uri=${DEVICE_URI:-slowfile:/tmp/slowfile}
+
+# 2) Parse the URI: path part and ?delay=N
+path=${uri#slowfile:}
+path=${path%%\?*}
+path="/${path#"${path%%[!/]*}"}"   # strip leading slashes, keep exactly one
+delay=10
+if [[ "$uri" =~ [?\&]delay=([0-9]+) ]]; then delay=${BASH_REMATCH[1]}; fi
+[[ "$title" == *STUCK* ]] && delay=600
+
+safe_user=${user//[^A-Za-z0-9_.-]/_}
+out="${path}/job-${job}-${safe_user}.prn"
+
+# 3) Clean up if CUPS cancels the job (it sends SIGTERM to the backend)
+trap 'echo "INFO: Job ${job} cancelled" >&2; rm -f "$out"; exit 0' TERM INT
+
+if ! mkdir -p "$path" 2>/dev/null; then
+    echo "ERROR: Cannot create output directory $path" >&2
+    exit 1
+fi
+
+# 4) Simulated hardware error
+if [[ "$title" == *JAM* ]]; then
+    echo "STATE: +media-jam-error" >&2
+    echo "ERROR: Paper jam in tray 1 (simulated by slowfile backend)" >&2
+    exit 4      # CUPS_BACKEND_STOP -> CUPS stops (disables) the queue
+fi
+
+# 5) "Print": copy data (from file argument or stdin) then wait
+echo "INFO: Receiving job ${job} for ${user}" >&2
+if [[ -n "$file" ]]; then
+    cat -- "$file" >"$out" || { echo "ERROR: cannot read $file" >&2; exit 1; }
+else
+    cat >"$out" || { echo "ERROR: cannot write $out" >&2; exit 1; }
+fi
+
+for ((i = 1; i <= delay; i++)); do
+    sleep 1 &
+    wait $!                    # "wait" lets the TERM trap fire immediately
+    echo "INFO: Printing job ${job}: $((i * 100 / delay))%" >&2
+done
+
+echo "PAGE: total 1" >&2
+echo "INFO: Job ${job} finished -> ${out}" >&2
+echo "STATE: -media-jam-error" >&2
+exit 0

@@ -1,0 +1,20 @@
+# ipptool request file: reads job id, priority and state over IPP (Get-Jobs).
+# Used by lib/common.sh (list_jobs) and module 2 (history sync).
+# Usage: ipptool -c [-d which=completed] ipp://localhost/ config/get-jobs-priority.test
+DEFINE-DEFAULT which not-completed
+{
+	NAME "Get jobs with priority and state"
+	OPERATION Get-Jobs
+	GROUP operation-attributes-tag
+	ATTR charset attributes-charset utf-8
+	ATTR language attributes-natural-language en
+	ATTR uri printer-uri $uri
+	ATTR keyword which-jobs $which
+	ATTR boolean my-jobs false
+	ATTR name requesting-user-name root
+	ATTR keyword requested-attributes job-id,job-priority,job-state,job-printer-uri
+	STATUS successful-ok
+	DISPLAY job-id
+	DISPLAY job-priority
+	DISPLAY job-state
+}

@@ -1,0 +1,12 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+backend/data/
+data/printos.sqlite3*
+data/api-uploads/
+frontend/node_modules/
+frontend/dist/

@@ -1,0 +1,4 @@
+source-path=SCRIPTDIR
+external-sources=true
+# A && B || C is used on purpose with echo/msg commands that never fail
+disable=SC2015
