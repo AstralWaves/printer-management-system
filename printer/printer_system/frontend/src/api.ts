@@ -112,8 +112,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers.set("X-CSRF-Token", csrfToken);
   }
 
-  const response = await fetch(`${API_BASE}/api${path}`, {
-    ...init,
+  const response = await fetch(`${API_BASE}${path}`, {    ...init,
     headers,
     credentials: "include",
   });
