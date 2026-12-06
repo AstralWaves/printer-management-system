@@ -12,8 +12,18 @@ except ImportError:
 
 PROJECT_ROOT = Path(os.environ.get("PRINTOS_ROOT", _PROJECT_ROOT)).resolve()
 DATA_DIR = Path(os.environ.get("PRINTOS_DATA_DIR", PROJECT_ROOT / "data")).resolve()
-DATABASE_URL = os.environ.get(
-    "DATABASE_URL", f"sqlite:///{(DATA_DIR / 'printos.sqlite3').as_posix()}"
+def _normalize_database_url(database_url: str) -> str:
+    if database_url.startswith("postgres://"):
+        return database_url.replace("postgres://", "postgresql+psycopg://", 1)
+    if database_url.startswith("postgresql://"):
+        return database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+    return database_url
+
+
+DATABASE_URL = _normalize_database_url(
+    os.environ.get(
+        "DATABASE_URL", f"sqlite:///{(DATA_DIR / 'printos.sqlite3').as_posix()}"
+    )
 )
 BRIDGE_PATH = Path(os.environ.get(
     "PRINTOS_BRIDGE_PATH", PROJECT_ROOT / "modules" / "api_bridge.sh"

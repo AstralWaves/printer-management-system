@@ -5,6 +5,27 @@ does not replace CUPS, its queue, or the toolkit's job history, role, or quota
 stores. Run the API on the Ubuntu/Debian print server; the frontend can be
 served separately behind an HTTPS reverse proxy.
 
+## Render PostgreSQL setup
+
+The repository-root `render.yaml` declares a PostgreSQL database and backend
+service. It connects the service through `DATABASE_URL` and runs
+`alembic upgrade head` before starting Uvicorn, so the web-owned tables exist
+after deployment. Render's PostgreSQL URL is normalized to the installed
+Psycopg 3 driver by `api.config`.
+
+To use it, sync the Blueprint in Render and attach the declared database to the
+backend service. The included `free` plans are for evaluation; check Render's
+current limits and expiration policy before relying on them for persistent
+production data. Keep the frontend's `VITE_API_BASE_URL` set to the backend
+origin; the frontend adds `/api` itself.
+
+This provisions only the web application's PostgreSQL tables. The API still
+requires the Linux CUPS host and restricted bridge described below for login
+role checks and printer operations. Render's standard web service does not
+provide CUPS, Linux printer accounts, or the required privileged bridge, so
+this Blueprint alone does not make the complete printer-management adapter
+operational on Render.
+
 ## Linux server installation
 
 1. Complete the existing server installation in `docs/SETUP_GUIDE.md`.
